@@ -1,180 +1,168 @@
-# FSD-PROJECT
-Student Placement Management Portal for managing companies, placement drives, eligibility, applications, and selection status.
-# Student Placement Management Portal
+# MITS Student Placement Management Portal
 
-## Project Overview
+A production-oriented web application for the placement department of **Madanapalle Institute of Technology & Science (MITS)**, Andhra Pradesh, India.
 
-The Student Placement Management Portal is a centralized digital platform developed to manage the complete campus recruitment workflow between students, companies, and the placement department.
+The portal allows students to register, verify their identity, view eligible placement drives, apply to companies, and track application status. Placement officers can manage companies, create drives, configure eligibility criteria, review applicants, and update selection statuses.
 
-The system replaces fragmented placement activities with a structured workflow where placement officers can publish recruitment drives and manage applicants, while students can discover relevant opportunities, verify eligibility, submit applications, and monitor their progress from a single portal.
+---
 
-## What the Portal Solves
+## Technology Stack
 
-Managing campus placements manually can involve spreadsheets, notices, forms, and repeated communication between students and the placement department. This makes it difficult to maintain accurate application records and track the progress of individual students.
+| Layer | Technology |
+|-------|-----------|
+| Frontend | React, TypeScript, Vite, React Router DOM, Tailwind CSS |
+| Backend | Java 17, Spring Boot 3.2, Spring Security, Spring Data JPA, JWT |
+| Database | MySQL 8.0, Flyway migrations |
+| Build | Maven (backend), npm (frontend) |
 
-This portal brings these activities into one system and provides a clear flow:
+---
 
-**Company → Placement Drive → Eligibility → Student Application → Applicant Management → Selection Status**
+## Project Structure
 
-## Core Functionality
+```
+placement-management-portal/
+├── src/                          # React frontend (Vite project root)
+│   ├── components/               # Reusable UI components
+│   ├── hooks/                    # Custom React hooks (useAuth)
+│   ├── layouts/                  # Layout wrappers (Student, Officer, Public)
+│   ├── pages/                    # Page components
+│   │   ├── public/               # Login, Register, Verification, Unauthorized
+│   │   ├── student/              # Dashboard, Profile, Drives, Applications
+│   │   └── officer/              # Dashboard, Companies, Drives, Applicants, Reports
+│   ├── services/                 # API service layer
+│   ├── types/                    # TypeScript type definitions
+│   └── utils/                    # Utility functions (formatting, etc.)
+├── backend/                      # Java Spring Boot backend
+│   ├── pom.xml
+│   ├── src/main/java/com/mits/placement/
+│   │   ├── config/               # Security configuration
+│   │   ├── controller/           # REST controllers
+│   │   ├── dto/                  # Data Transfer Objects
+│   │   ├── entity/               # JPA entities
+│   │   ├── exception/            # Custom exceptions + global handler
+│   │   ├── repository/           # Spring Data JPA repositories
+│   │   ├── security/             # JWT, UserDetailsService, filters
+│   │   ├── service/              # Business logic (AuthService, StudentService, OfficerService)
+│   │   └── util/                 # Security utilities
+│   ├── src/main/resources/
+│   │   ├── application.yml       # Main configuration
+│   │   └── db/migration/         # Flyway SQL migrations
+│   └── src/test/                 # Automated tests
+├── database/migrations/          # Copy of Flyway migrations (reference)
+└── docs/                         # Architecture, API, security documentation
+```
 
-### Student Portal
+---
 
-Students can:
+## Quick Start
 
-* Register and access the placement portal
-* Explore currently available placement drives
-* View company and recruitment details
-* Check eligibility requirements before applying
-* Submit applications for suitable opportunities
-* Track the status of submitted applications
-* View their selection status
+### Prerequisites
 
-### Placement Officer Portal
+- Java 17 or later
+- Maven 3.8+
+- MySQL 8.0+
+- Node.js 18+ and npm
 
-Placement officers can:
+### 1. Database Setup
 
-* Register and manage company information
-* Modify existing company details
-* Remove outdated company records
-* Create and publish placement drives
-* Configure eligibility requirements for each drive
-* View students who have applied
-* Manage applications received for recruitment drives
-* Update the recruitment outcome of applicants
+```bash
+mysql -u root -p
+```
 
-## Placement Workflow
+```sql
+CREATE DATABASE mits_placement CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;
+CREATE USER 'mits_user'@'localhost' IDENTIFIED BY 'your_secure_password';
+GRANT ALL PRIVILEGES ON mits_placement.* TO 'mits_user'@'localhost';
+FLUSH PRIVILEGES;
+```
 
-The application follows a structured recruitment lifecycle:
+### 2. Backend Setup
 
-Company Information
-       |
-       v
-Placement Drive Creation
-       |
-       v
-Eligibility Criteria
-       |
-       v
-Eligible Students
-       |
-       v
-Student Application
-       |
-       v
-Applicant Review
-       |
-       v
-Selection Status
+```bash
+cd backend
 
-This workflow keeps placement information organized and makes the application process easier to follow for both students and placement officers.
+# Copy and edit environment configuration
+cp src/main/resources/application.yml.example src/main/resources/application.yml
 
-## Main Modules
+# Set your database credentials and JWT secret in application.yml
+# or via environment variables:
+export DB_USERNAME=mits_user
+export DB_PASSWORD=your_secure_password
+export JWT_SECRET=your-very-long-secure-jwt-secret-key-at-least-256-bits
+export CORS_ORIGINS=http://localhost:5173
+export SETUP_TOKEN=your-secure-provisioning-token
 
-### 1. Student Management
+# Run (Flyway migrations apply automatically)
+mvn spring-boot:run
+```
 
-Handles student registration and provides students with access to available placement opportunities.
+The backend starts at `http://localhost:8080`.
 
-### 2. Company Management
+### 3. Frontend Setup
 
-Maintains company information and allows placement officers to add, modify, and remove company records.
+```bash
+# From the project root
+npm install
 
-### 3. Placement Drive Management
+# Create .env file
+echo "VITE_API_BASE_URL=http://localhost:8080/api" > .env
 
-Allows officers to create individual recruitment drives with relevant company and recruitment information.
+# Start dev server
+npm run dev
+```
 
-### 4. Eligibility Management
+The frontend starts at `http://localhost:5173`.
 
-Stores the requirements associated with a placement drive so students can determine whether they are eligible before applying.
+### 4. First Placement Officer Provisioning
 
-### 5. Application Management
+No default users exist. To create the first placement officer:
 
-Maintains student applications against individual placement drives and allows officers to view the applicant pool.
+```bash
+curl -X POST http://localhost:8080/api/officer/setup \
+  -H "Content-Type: application/json" \
+  -d '{
+    "fullName": "Placement Officer Name",
+    "email": "officer@mits.ac.in",
+    "password": "StrongPassword123",
+    "department": "CSE",
+    "designation": "Placement Officer",
+    "provisioningToken": "your-secure-provisioning-token"
+  }'
+```
 
-### 6. Selection Management
+**Important:** Set `SETUP_TOKEN` to a strong random value before first deployment. After creating the first officer, unset or ignore this value.
 
-Allows placement officers to update the outcome of student applications and enables students to track their current status.
+### 5. Running Tests
 
-## Key Highlights
+```bash
+cd backend
+mvn test
+```
 
-* Centralized placement information
-* Separate student and placement officer workflows
-* Eligibility-driven application process
-* Structured placement drive management
-* Application tracking
-* Selection status management
-* Reduced dependency on manual placement records
-* Clear recruitment workflow from drive creation to final selection
+---
 
-## Technology
+## Key Design Decisions
 
-The project is implemented as a web-based application using modern web development technologies.
+- **No default users or credentials** — all accounts must be created through registration (students) or the provisioning process (officers).
+- **Students cannot self-register as placement officers** — the public registration form only creates STUDENT role accounts.
+- **BCrypt password hashing** — no passwords are stored in plaintext.
+- **JWT-based authentication** — stateless, with 24-hour token expiration.
+- **Server-side eligibility engine** — eligibility is evaluated on the backend using verified student data. Frontend requests cannot bypass checks.
+- **Audit trail** — all application status changes are recorded with the officer's name, timestamp, and previous/new values.
+- **Historical preservation** — archiving a company or drive does not delete application records.
 
-> Add your exact technologies here, for example:
->
-> * Frontend: React.js
-> * Backend: Spring Boot
-> * Database: MySQL
-> * API: REST API
-> * Version Control: Git and GitHub
+---
 
-## Project Architecture
+## Documentation
 
-```text
-                    Student Placement Portal
-                              |
-                +-------------+-------------+
-                |                           |
-          Student Module              Officer Module
-                |                           |
-       +--------+--------+          +-------+--------+
-       |        |        |          |       |        |
-   Companies Eligibility Apply   Companies Drives Applicants
-       |        |        |          |       |        |
-       +--------+--------+          +-------+--------+
-                |                           |
-                +------------+--------------+
-                             |
-                       Application Data
-                             |
-                       Selection Status
+- [Architecture](docs/architecture.md)
+- [Database Design](docs/database-design.md)
+- [API Documentation](docs/api-documentation.md)
+- [Security](docs/security.md)
+- [Setup Guide](docs/setup-guide.md)
 
-## Completed Features
+---
 
-The following core functionality has been implemented:
+## License
 
-* Student registration
-* Company management
-* Placement drive creation
-* Eligibility criteria management
-* Student application process
-* Applicant viewing
-* Application status management
-* Selection status updates
-
-## Use Case
-
-The portal can be deployed by a college placement department to organize campus recruitment activities in a single digital environment. It can support multiple companies and placement drives while maintaining the relationship between students, eligibility requirements, applications, and selection outcomes.
-
-## Project Outcome
-
-The completed system provides a structured and transparent approach to campus placement management. Students get a single place to discover and apply for opportunities, while placement officers gain a centralized interface for managing recruitment activities and applicant information.
-
-## Future Scope
-
-Although the core placement workflow is complete, the platform can be extended with:
-
-* Resume upload and profile management
-* Automated eligibility validation
-* Email and application notifications
-* Interview scheduling
-* Placement analytics and dashboards
-* Company-wise placement reports
-* Student placement history
-* Automated recruitment reports
-* Role-based authentication and authorization
-
-## Contributors
-
-This project was developed as a team project with the goal of creating a practical solution for digitizing the campus placement workflow.
-
+This application is built for Madanapalle Institute of Technology & Science.
